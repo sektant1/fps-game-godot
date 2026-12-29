@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AmmoDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/combat/ballistics.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rifle_standard"
+muzzle_speed = 790.0
+drag = 0.00072
+lifetime = 0.48
+head = 310.0
+torso = 132.0
+arms = 53.0
+legs = 66.0
+shatter_speed = 710.0
+min_speed = 240.0
+limb_retention = 0.84
+body_retention = 0.68

@@ -1,0 +1,120 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Dead Air"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[autoload]
+
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+
+[input]
+
+move_forward={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":87)]
+}
+
+move_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":65)]
+}
+
+move_back={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":83)]
+}
+
+move_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":68)]
+}
+
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32)]
+}
+
+slide={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194326)]
+}
+
+dash={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194325)]
+}
+
+reload={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":82)]
+}
+
+inspect={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":70)]
+}
+
+drill={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":84)]
+}
+
+range={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":76)]
+}
+
+menu={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":77)]
+}
+
+fire={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+
+aim={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
+
+save_run={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194336)]
+}
+
+resume_run={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194340)]
+}

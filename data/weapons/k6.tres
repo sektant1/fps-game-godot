@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/config/weapon_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ammunition/rifle.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/rifle.tscn" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"k6"
+display_name = "K–6   /   FM"
+ammunition = ExtResource("2")
+view_scene = ExtResource("3")
+capacity = 6
+cycle_seconds = 0.78
+reload_seconds = 1.67
+zero_distance = 100.0
+sight_height = 0.065
+scoped_fov = 26.0
+hip_spread = 0.009
+aimed_spread = 0.00024
+motion_spread = 0.004
+air_spread = 0.012
+hip_kick = 0.078
+aimed_kick = 0.034

@@ -1,0 +1,21 @@
+# Godot builds, cache and private export settings
+.godot/
+.import/
+export_credentials.cfg
+*.translation
+/build/
+/dist/
+*.pck
+*.tmp
+*.log
+
+# Local tools and credentials
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EncounterProfile" format=3]
+[ext_resource type="Script" path="res://src/config/encounter_profile.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"standard"
+player_health = 100.0
+heal_per_kill = 6.0
+hunter_health = 100.0
+shot_damage = 20.0
+shot_speed = 33.0
+reaction_seconds = 0.65
+min_interval = 2.1
+max_interval = 3.6
+max_hunters = 9
+spawn_interval = 2.1
+target_count = 12
+distances = PackedInt32Array(50, 75, 100, 120)

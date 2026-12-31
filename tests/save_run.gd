@@ -13,6 +13,7 @@ func run():
 	press(game, "fire")
 	for tick in 20:
 		await physics_frame
+	game.district.panes[3].clear_pane()
 	game.player.health.damage(20)
 	game.hunters[0].health.damage(10)
 	game.session.score = 250
@@ -26,6 +27,7 @@ func run():
 	assert(game.session.profile.notice == "RUN SAVED")
 	var saved_position = game.player.position
 	var saved_reload = game.weapon.reload_time
+	var remaining = game.session.operation.remaining
 	press(game, "menu")
 	await scene_changed
 	game = current_scene
@@ -34,12 +36,20 @@ func run():
 	bad.rounds[0].crossed = [999]
 	assert(not RunSnapshot.restore(bad, game))
 	assert(game.hunters.is_empty() and game.session.mode == MatchState.Mode.MENU)
+	game.session.saved_run.broken_panes.append(0)
 	press(game, "resume_run")
 	assert(game.session.mode == MatchState.Mode.PLAYING and game.session.score == 250)
+	assert(
+		(
+			game.session.operation.started
+			and is_equal_approx(game.session.operation.remaining, remaining)
+		)
+	)
 	assert(
 		game.player.health.current == 80 and game.player.position.is_equal_approx(saved_position)
 	)
 	assert(game.hunters.size() == 3 and game.hunters[0].health.current == 90)
+	assert(game.district.broken_panes() == [3])
 	assert(game.shots.size() == 1 and game.rounds.size() == 1)
 	assert(game.hunters[0].get_rid() in game.rounds[0].query.exclude)
 	assert(game.weapon.ammo == 5 and is_equal_approx(game.weapon.reload_time, saved_reload))

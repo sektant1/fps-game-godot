@@ -5,7 +5,7 @@
 1. Duplique `data/weapons/k6.tres` em `data/weapons/`. Escolha um identificador único e estável como `k6_training`. O nome exibido pode mudar.
 2. No Inspector, edite a capacidade, os tempos em segundos, a distância de zeragem em metros, o FOV em graus e o recuo em radianos. A animação segue a duração do ciclo e o indicador físico usa a capacidade configurada.
 3. A referência `ammunition` aponta para uma definição compartilhada. Duplique `data/ammunition/rifle.tres` e troque o ID se quiser alterar o dano de apenas uma variante. Cada projétil conserva a definição com que foi lançado.
-4. Na raiz de `main.tscn`, selecione a variante em **Weapon Data**. A cena `scenes/rifle.tscn` implementa o modelo de ferrolho. Outra apresentação precisa de uma raiz Node3D com os métodos `build(camera, font, weapon)` e `animate_weapon(dt, run, slide, motion)`. Uma mecânica diferente, como tiro automático, precisa também de código próprio.
+4. Na raiz de `main.tscn`, selecione a variante em **Weapon Data**. A cena `scenes/rifle.tscn` implementa o modelo de ferrolho. Outra apresentação precisa de uma raiz Node3D com os métodos `build(camera, font, weapon)` e `animate_weapon(dt, run, slide, motion)`. O modelo em `world_model` fornece a malha da arma equipada e da arma largada. A cena `scenes/compact.tscn` anima as armas de ação sem ferrolho manual. Nas definições dessas armas, desative `bolt_action` e use `automatic` para habilitar disparos contínuos.
 5. Execute `make check benchmark` e `make visual`. Os testes de referência usam a K6 original. Se mudar o balanceamento canônico, revise os valores esperados em vez de remover as verificações.
 
 ## Alterar movimento e dificuldade
@@ -20,7 +20,7 @@ As definições são compartilhadas e devem permanecer imutáveis durante a part
 | --- | --- | --- |
 | `settings.cfg` | 2 | Sensibilidade entre 0,1 e 4 e FOV entre 65 e 100 graus |
 | `records.json` | 2 | Pontos de combate ou tempo de treino em milissegundos, por perfil, arma e modo |
-| `run.json` | 1 | Slot de combate com posição, movimento, vida, arma, inimigos e projéteis |
+| `run.json` | 1 | Slot de combate com posição, movimento, vida, inventário, armas largadas, inimigos e projéteis |
 
 O perfil aceita recordes da versão 1 com `best_score` e os converte em memória para `standard/k6/combat`. A gravação seguinte usa a versão atual. Mantenha o ID para preservar compatibilidade. Se a semântica mudar, crie outro ID ou uma migração e um teste para cada versão afetada.
 
@@ -29,3 +29,5 @@ A gravação usa um temporário verificado no mesmo diretório, preserva a últi
 O slot exige IDs compatíveis de encontro, arma e munição. A restauração valida o documento completo e remonta a cena a partir dos recursos atuais. Os projéteis guardam índices de inimigos atravessados que são convertidos em novos RIDs. Partículas, marcas, sons, cadáveres e estado do gerador aleatório não são restaurados. A retomada não reproduz a sequência futura de eventos de forma determinística.
 
 Os testes executados por `tools/check.py` usam uma pasta temporária isolada. Execuções diretas de testes com `--script` usam `user://test_profiles` quando o diretório de testes não foi definido.
+
+O campo opcional `loadout` guarda as posições do inventário, a seleção, as armas secundárias e as coordenadas das armas largadas. Os campos originais de munição e recarga continuam representando a arma principal. Saves antigos recebem as duas armas secundárias carregadas. Cada projétil em voo tem seu próprio `ammo_id`.

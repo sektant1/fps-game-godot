@@ -194,3 +194,4 @@ func add_rain(player: Node3D):
 	rain.mesh = drop
 	rain.preprocess = 0.85
 	rain.emitting = true
+	return rain

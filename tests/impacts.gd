@@ -10,6 +10,7 @@ func run():
 	await process_frame
 	await process_frame
 	var game = current_scene
+	game.use_district()
 	seed(818)
 	game.session.mode = MatchState.Mode.PLAYING
 	game.spawn = 100

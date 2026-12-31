@@ -3,6 +3,8 @@ extends RefCounted
 
 enum Mode { MENU, PLAYING, PAUSED, COMPLETE, DEFEAT }
 
+var raid
+var operation = preload("res://src/combat/operation.gd").new()
 var mode := Mode.MENU
 var elapsed := 0.0
 var score := 0
@@ -23,10 +25,10 @@ func key() -> String:
 	return record_prefix + (("drift" if long_range else "quick") if practice else "combat")
 
 
-func finish() -> void:
+func finish(extracted := false) -> void:
 	if mode != Mode.PLAYING:
 		return
-	mode = Mode.COMPLETE if practice else Mode.DEFEAT
+	mode = Mode.COMPLETE if practice or extracted else Mode.DEFEAT
 	new_record = profile.submit(key(), roundi(elapsed * 1000) if practice else score, practice)
 
 

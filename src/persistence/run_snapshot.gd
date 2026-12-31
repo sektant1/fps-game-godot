@@ -5,6 +5,7 @@ extends RefCounted
 const PLAYER_FIELDS = [
 	"dash", "grace", "jump_buffer", "rebound", "slide_buffer", "slide_lock", "slide_time"
 ]
+const Highrise = preload("res://src/world/highrise.gd")
 const PROJECTILE = preload("res://src/combat/projectile.gd")
 
 
@@ -18,11 +19,21 @@ static func _vector(data: Array) -> Vector3:
 
 static func capture(game) -> Dictionary:
 	var p = game.player
-	var weapon = game.weapon
+	var weapon = game.inventory.items[0]
 	var data = {
 		"version": 1,
+		"operation": game.session.operation.snapshot(game.hunters),
+		"loadout": _pack_inventory(game.inventory),
+		"highrise": game.district is Highrise,
+		"broken_panes":
+		(
+			# Save ID zero belonged to the former player window.
+			game.district.broken_panes().map(func(i): return i + 1)
+			if game.district is Highrise
+			else []
+		),
 		"profile": game.session.record_prefix,
-		"ammo_id": str(game.weapon_data.ammunition.id),
+		"ammo_id": str(game.inventory.items[0].definition.ammunition.id),
 		"elapsed": game.session.elapsed,
 		"score": game.session.score,
 		"kills": game.session.kills,
@@ -35,6 +46,7 @@ static func capture(game) -> Dictionary:
 		"yaw": p.rotation.y,
 		"pitch": game.cam.rotation.x - game.kick,
 		"sliding": p.sliding,
+		"stance": p.stance,
 		"diving": p.diving,
 		"ammo": weapon.ammo,
 		"fired": weapon.fired,
@@ -78,6 +90,7 @@ static func capture(game) -> Dictionary:
 				crossed.append(i)
 		data.rounds.append(
 			{
+				"ammo_id": str(bullet.ammunition.id),
 				"position": _pack(bullet.position),
 				"velocity": _pack(bullet.velocity),
 				"life": bullet.life,
@@ -124,7 +137,7 @@ static func _flags(data: Dictionary, names: Array) -> bool:
 
 
 static func _valid_player(data: Dictionary, game) -> bool:
-	var spec = game.weapon_data
+	var spec = game.inventory.items[0].definition
 	for key in PLAYER_FIELDS:
 		if not _number(data.get(key), 0, 3600):
 			return false
@@ -133,6 +146,7 @@ static func _valid_player(data: Dictionary, game) -> bool:
 			return false
 	return (
 		_vectors(data, ["position", "velocity", "burst"])
+		and _whole(data.get("stance", 0), 2)
 		and _flags(data, ["sliding", "diving", "buffered"])
 		and _number(data.get("elapsed"), 0, 1e9)
 		and _number(data.get("spawn"), 0, 3600)
@@ -177,11 +191,19 @@ static func _valid_round(r: Dictionary, data: Dictionary, lifetime: float) -> bo
 static func valid(data: Dictionary, game) -> bool:
 	if (
 		data.get("version") != 1
+		or not data.get("highrise", false) is bool
 		or data.get("profile") != game.session.record_prefix
-		or data.get("ammo_id") != str(game.weapon_data.ammunition.id)
+		or data.get("ammo_id") != str(game.inventory.items[0].definition.ammunition.id)
 	):
 		return false
-	if not _valid_player(data, game):
+	var panes = data.get("broken_panes", [])
+	var pane_count: int = game.district.panes.size() if game.district is Highrise else 0
+	if not panes is Array or panes.size() > pane_count + 1:
+		return false
+	for index in panes:
+		if not data.get("highrise", false) or not _whole(index, pane_count):
+			return false
+	if not _valid_player(data, game) or not _valid_inventory(data, game.inventory):
 		return false
 	for key in ["hunters", "shots", "rounds"]:
 		if not data.get(key) is Array or data[key].size() > 512:
@@ -189,7 +211,7 @@ static func valid(data: Dictionary, game) -> bool:
 		for item in data[key]:
 			if not item is Dictionary:
 				return false
-	return _valid_actors(data, game)
+	return _valid_actors(data, game) and _valid_operation(data, game.session.operation)
 
 
 static func _valid_actors(data: Dictionary, game) -> bool:
@@ -202,7 +224,8 @@ static func _valid_actors(data: Dictionary, game) -> bool:
 		if not _vectors(shot, ["position", "rotation"]) or not _number(shot.get("ttl"), 0, 2):
 			return false
 	for r in data.rounds:
-		if not _valid_round(r, data, game.weapon_data.ammunition.lifetime):
+		var ammo = _ammo(r, game.inventory)
+		if not ammo or not _valid_round(r, data, ammo.lifetime):
 			return false
 	return true
 
@@ -212,11 +235,18 @@ static func restore(data: Dictionary, game) -> bool:
 	if game.session.mode != MatchState.Mode.MENU or not valid(data, game):
 		return false
 	var p = game.player
+	if not data.get("highrise", false):
+		game.use_district()
+	else:
+		for index in data.get("broken_panes", []):
+			if index > 0:
+				game.district.panes[int(index) - 1].clear_pane()
 	p.position = _vector(data.position)
 	p.rotation.y = data.yaw
 	p.velocity = _vector(data.velocity)
 	p.burst = _vector(data.burst)
 	p.health.current = data.health
+	p.set_stance(int(data.get("stance", 0)))
 	p.set_slide(data.sliding)
 	p.diving = data.diving
 	for key in PLAYER_FIELDS:
@@ -233,6 +263,8 @@ static func restore(data: Dictionary, game) -> bool:
 	game.weapon.reload_time = data.reload
 	game.weapon.bolt = data.bolt
 	game.weapon.buffered = data.buffered
+	if data.has("loadout"):
+		_restore_inventory(data.loadout, game.inventory)
 	for h in data.hunters:
 		game.hunt(_vector(h.position))
 		var actor = game.hunters.back()
@@ -256,7 +288,7 @@ static func restore(data: Dictionary, game) -> bool:
 		game.restore_tracer(_vector(shot.position), _vector(shot.rotation), shot.ttl)
 	for r in data.rounds:
 		var bullet = PROJECTILE.new(
-			_vector(r.position), _vector(r.velocity), p.get_rid(), game.weapon_data.ammunition
+			_vector(r.position), _vector(r.velocity), p.get_rid(), _ammo(r, game.inventory)
 		)
 		bullet.life = r.life
 		bullet.count = int(r.count)
@@ -269,4 +301,114 @@ static func restore(data: Dictionary, game) -> bool:
 			excluded.append(game.hunters[int(index)].get_rid())
 		bullet.query.exclude = excluded
 		game.rounds.append(bullet)
+	game.session.operation.restore(data.get("operation", {}), game)
 	return true
+
+
+static func _ammo(r, bag):
+	for item in bag.items:
+		var ammo = item.definition.ammunition
+		if not r.has("ammo_id") or str(ammo.id) == r.ammo_id:
+			return ammo
+	return null
+
+
+# Version 1 already stores the primary's action in the top-level fields.
+static func _pack_inventory(bag):
+	var result = {"slots": bag.slots.duplicate(), "active": bag.active, "items": []}
+	for i in bag.items.size():
+		var weapon = bag.items[i]
+		var state = {"id": str(weapon.definition.id)}
+		if i > 0:
+			state.merge(
+				{
+					"ammo": weapon.ammo,
+					"fired": weapon.fired,
+					"bolt": weapon.bolt,
+					"reload": weapon.reload_time,
+					"buffered": weapon.buffered
+				}
+			)
+		if i in bag.dropped:
+			state.point = _pack(bag.dropped[i].global_position)
+		result.items.append(state)
+	return result
+
+
+static func _valid_inventory(data, bag):
+	if not data.has("loadout"):
+		return true
+	var loadout = data.loadout
+	if (
+		not loadout is Dictionary
+		or not loadout.get("items") is Array
+		or not loadout.get("slots") is Array
+	):
+		return false
+	var count = bag.items.size()
+	if loadout.items.size() != count or loadout.slots.size() != count:
+		return false
+	var slots: Array[int] = []
+	for id in loadout.slots:
+		if not _whole(id, count - 1) and id != -1:
+			return false
+		slots.append(int(id))
+	var active = loadout.get("active")
+	if active not in loadout.slots or (active == -1 and loadout.slots.max() >= 0):
+		return false
+	for i in count:
+		var state = loadout.items[i]
+		var spec = bag.items[i].definition
+		if not state is Dictionary or state.get("id") != str(spec.id):
+			return false
+		if slots.count(i) != int(not state.has("point")):
+			return false
+		if state.has("point") and not _vectors(state, ["point"]):
+			return false
+		if i > 0 and not _valid_action(state, spec):
+			return false
+	return true
+
+
+static func _valid_action(state, spec):
+	return (
+		_whole(state.get("ammo"), spec.capacity)
+		and _whole(state.get("fired"), 1000000000000)
+		and _number(state.get("bolt"), 0, spec.cycle_seconds)
+		and _number(state.get("reload"), 0, spec.reload_seconds + spec.cycle_seconds)
+		and (state.ammo > 0 or state.reload > 0)
+		and state.get("buffered") is bool
+	)
+
+
+static func _restore_inventory(loadout, bag):
+	for i in bag.items.size():
+		bag.slots[i] = int(loadout.slots[i])
+		var state = loadout.items[i]
+		if state.has("point"):
+			bag.place(i, _vector(state.point))
+		if i > 0:
+			var item = bag.items[i]
+			item.ammo = int(state.ammo)
+			item.fired = int(state.fired)
+			item.bolt = state.bolt
+			item.reload_time = state.reload
+			item.buffered = state.buffered
+	bag.equip(int(loadout.active))
+	bag.refresh()
+
+
+static func _valid_operation(data, op):
+	if not data.has("operation"):
+		return true
+	var state = data.operation
+	return (
+		state is Dictionary
+		and _flags(state, ["started"])
+		and _number(state.get("remaining"), 0, op.LIMIT)
+		and _number(state.get("hold"), 0, op.HOLD)
+		and _number(state.get("cooldown"), 0, 10)
+		and _number(state.get("warning"), 0, 2)
+		and _whole(state.get("shots"), 1000000000000)
+		and (state.warning == 0 or _whole(state.get("shooter"), data.hunters.size() - 1))
+	)

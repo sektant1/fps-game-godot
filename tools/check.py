@@ -24,7 +24,8 @@ def run(executable, script):
     else:
         cmd.append("--headless")
     if script:
-        cmd.extend(["--fixed-fps", "60" if visual else "120", "--script", str(script)])
+        fps = "30" if script.name == "handling.gd" else ("60" if visual else "120")
+        cmd.extend(["--fixed-fps", fps, "--script", str(script)])
     else:
         cmd.append("--import")
     print(f"== {script.name if script else 'import'} ==", flush=True)
@@ -46,13 +47,16 @@ def run(executable, script):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("suite", choices=["import", "test", "benchmark", "visual"])
+    parser.add_argument("suite", choices=["import", "test", "benchmark", "visual", "handling"])
     parser.add_argument("--godot", default=os.getenv("GODOT") or shutil.which("godot") or shutil.which("godot4"))
     args = parser.parse_args()
     if not args.godot or not shutil.which(args.godot):
         sys.exit("Set GODOT to the Godot 4.7 executable.")
     if args.suite == "import":
         run(args.godot, None)
+        return
+    if args.suite == "handling":
+        run(args.godot, ROOT / "tests/visual/handling.gd")
         return
     if args.suite == "visual":
         run(args.godot, ROOT / "tests/visual/capture.gd")

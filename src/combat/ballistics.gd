@@ -4,6 +4,7 @@ extends Resource
 const GRAVITY = Vector3(0, -9.81, 0)
 
 @export var id: StringName
+@export var caliber: String
 @export_group("Flight")
 @export_range(1, 2500) var muzzle_speed := 790.0
 @export_range(0.000001, 0.01, 0.000001) var drag := 0.00072
@@ -35,8 +36,11 @@ func valid() -> bool:
 	)
 
 
-func integrate(velocity: Vector3, dt: float) -> Vector3:
-	return velocity / (1.0 + drag * velocity.length() * dt) + GRAVITY * dt
+func integrate(velocity: Vector3, dt: float, wind := Vector3.ZERO) -> Vector3:
+	# Split gravity around the drag step so it acts throughout the interval.
+	var half_gravity := GRAVITY * (0.5 * dt)
+	var relative := velocity + half_gravity - wind
+	return wind + relative / (1.0 + drag * relative.length() * dt) + half_gravity
 
 
 func damage(speed: float, zone: StringName) -> float:

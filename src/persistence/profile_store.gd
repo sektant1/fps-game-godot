@@ -6,7 +6,7 @@ const MAX_BYTES = 65536
 
 var records: Dictionary = {}
 var sensitivity := 1.0
-var fov := 76
+var fov := 84
 var notice := ""
 var read_only := false
 var directory: String
@@ -77,7 +77,7 @@ func _parse_settings(text: String) -> bool:
 	if cfg.parse(text) != OK or not _version_supported(cfg.get_value("profile", "version", 0)):
 		return false
 	var scale_value = cfg.get_value("input", "sensitivity", 0)
-	var angle = cfg.get_value("camera", "fov", 76)
+	var angle = cfg.get_value("camera", "fov", 84)
 	if typeof(scale_value) not in [TYPE_FLOAT, TYPE_INT] or typeof(angle) != TYPE_INT:
 		return false
 	if (

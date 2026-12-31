@@ -19,6 +19,19 @@ func run():
 	for tick in 24:
 		await physics_frame
 	assert(game.player.is_on_floor())
+	press(game, "crouch")
+	assert(game.player.stance == 1 and game.player.hitbox.shape.size.y < 1.2)
+	press(game, "prone")
+	assert(game.player.stance == 2 and game.player.hitbox.shape.size.y < 0.6)
+	press(game, "prone")
+	Input.action_press("lean_left")
+	for i in 28:
+		await physics_frame
+	assert(game.player.lean < -0.8)
+	Input.action_release("lean_left")
+	Input.action_press("sprint")
+	# Leave room to accelerate before reaching the window.
+	game.player.position.z = 10
 	Input.action_press("move_forward")
 	for tick in 24:
 		await physics_frame
@@ -32,6 +45,7 @@ func run():
 	await physics_frame
 	assert(game.player.velocity.y > 0 and not game.player.sliding)
 	Input.action_release("move_forward")
+	Input.action_release("sprint")
 	press(game, "dash")
 	assert(game.player.dash > 0.84)
 	press(game, "fire")

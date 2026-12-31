@@ -4,10 +4,13 @@
 [ext_resource type="Resource" path="res://data/ammunition/rifle.tres" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/rifle.tscn" id="3"]
 
+[ext_resource type="PackedScene" path="res://art/highrise/arctic.glb" id="4"]
+
 [resource]
 script = ExtResource("1")
+world_model = ExtResource("4")
 id = &"k6"
-display_name = "K–6   /   FM"
+display_name = "Arctic Warfare"
 ammunition = ExtResource("2")
 view_scene = ExtResource("3")
 capacity = 6
@@ -15,7 +18,7 @@ cycle_seconds = 0.78
 reload_seconds = 1.67
 zero_distance = 100.0
 sight_height = 0.065
-scoped_fov = 26.0
+scoped_fov = 12.0
 hip_spread = 0.009
 aimed_spread = 0.00024
 motion_spread = 0.004

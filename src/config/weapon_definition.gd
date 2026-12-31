@@ -5,7 +5,11 @@ extends Resource
 @export var display_name: String
 @export var ammunition: AmmoDefinition
 @export var view_scene: PackedScene
+@export var world_model: PackedScene
 @export_group("Action")
+@export var automatic := false
+@export var bolt_action := true
+@export var report_pitch := 1.0
 @export_range(1, 64) var capacity := 6
 @export_range(0.1, 5) var cycle_seconds := 0.78
 @export_range(0.1, 10) var reload_seconds := 1.67

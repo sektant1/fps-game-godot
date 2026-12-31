@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"rifle_standard"
+caliber = "7.62 mm"
 muzzle_speed = 790.0
 drag = 0.00072
 lifetime = 0.48

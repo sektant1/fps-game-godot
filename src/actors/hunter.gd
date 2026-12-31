@@ -8,6 +8,8 @@ var zones: Array[Dictionary] = []
 var health: Health
 var profile: EncounterProfile
 var flinch := 0.0
+var report := 0.0
+var stride_weight := 0.0
 var phase := randf() * TAU
 var cd: float
 var lock := Vector3.ZERO
@@ -60,17 +62,27 @@ func sync_zones():
 
 func animate(dt: float):
 	phase += dt * velocity.length() * 2.6
-	var walk = clampf(velocity.length() * 0.22, 0, 1)
+	var target := clampf(velocity.length() * 0.34, 0, 1)
+	stride_weight = lerpf(stride_weight, target, 1.0 - exp(-14.0 * dt)) if dt > 0 else target
+	var walk := stride_weight
 	model.torso.position.y = 0.062 * absf(sin(phase)) * walk
 	for i in 2:
 		model.shins[i].rotation.x = 0.54 * maxf(0, cos(phase) * (1 if i == 0 else -1)) * walk
 	var recoil = sin(PI * flinch / 0.36)
-	model.torso.rotation.x = -0.31 * recoil - 0.09 * walk
+	report = maxf(0, report - dt)
+	var kick = sin((1 - report / .19) * PI) * report / .19
+	model.torso.rotation.x = -0.31 * recoil - 0.09 * walk + .125 * kick
 	model.torso.rotation.z = side * (0.17 * recoil + 0.045 * sin(phase) * walk)
 	model.torso.rotation.y = 0.17 * cos(phase) * walk
 	model.thighs[0].rotation.x = 0.69 * sin(phase) * walk
 	model.thighs[1].rotation.x = -0.69 * sin(phase) * walk
 	sync_zones()
+
+
+func shoot(target: Vector3):
+	report = .19
+	var muzzle = model.carbine.to_global(Vector3(0, 0, -.83))
+	fired.emit(muzzle, target)
 
 
 func pursue(dt: float, elapsed: float, player: CharacterBody3D, aim_point: Vector3):
@@ -111,10 +123,31 @@ func pursue(dt: float, elapsed: float, player: CharacterBody3D, aim_point: Vecto
 	if prev >= profile.reaction_seconds and cd < profile.reaction_seconds:
 		lock = aim_point
 	if cd <= 0:
-		var arm = model.arms[0] if model.arms[0].visible else model.arms[1]
-		var muzzle = arm.to_global(Vector3(0, -0.28, -1.04))
-		fired.emit(muzzle, lock)
+		shoot(lock)
 		cd = (
 			randf_range(profile.min_interval, profile.max_interval)
 			+ (0.65 if health.current < health.maximum else 0.0)
 		)
+
+
+func patrol(dt: float, alerted := false):
+	flinch = maxf(0, flinch - dt)
+	cd = maxf(0, cd - dt)
+	var street := lock.y < -50
+	var extent := 8.0 if street else 5.4
+	var speed := (2.6 if street else 1.8) + absf(lock.z) * 0.006
+	if alerted:
+		speed *= 1.45 if health.current == health.maximum else 0.83
+		cd = minf(cd, 0.45)
+	var previous := position
+	if cd <= 0 and flinch <= 0:
+		var destination := lock.x + side * extent
+		position.x = move_toward(position.x, destination, speed * dt)
+		if is_equal_approx(position.x, destination):
+			side *= -1
+			cd = randf_range(0.35, 1.2) if street else randf_range(1.2, 3.8)
+	velocity = (position - previous) / dt
+	var glance := side * 0.56 * smoothstep(0.0, 0.65, cd)
+	model.head.rotation.y = lerp_angle(model.head.rotation.y, glance, 1.0 - exp(-4.5 * dt))
+	model.head.rotation.x = 0.18 * sin(PI * flinch / 0.36)
+	rotation.y = lerp_angle(rotation.y, -side * PI / 2 if cd <= 0 else PI, 1.0 - exp(-7 * dt))

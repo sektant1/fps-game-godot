@@ -25,3 +25,8 @@ check: lint test
 .PHONY: visual
 visual: import
 	$(PYTHON) tools/check.py visual
+
+.PHONY: handling
+handling: import
+	$(PYTHON) tools/check.py handling
+	ffmpeg -loglevel error -y -framerate 30 -i build/handling/%03d.jpg -frames:v 240 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart build/handling.mp4

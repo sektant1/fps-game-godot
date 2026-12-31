@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/config/weapon_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ammunition/nine_mm.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/compact.tscn" id="3"]
+
+[ext_resource type="PackedScene" path="res://art/highrise/pistol.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+world_model = ExtResource("4")
+id = &"pistol"
+display_name = "Vesper P9"
+ammunition = ExtResource("2")
+view_scene = ExtResource("3")
+bolt_action = false
+automatic = false
+report_pitch = 1.25
+capacity = 12
+cycle_seconds = 0.185
+reload_seconds = 1.18
+zero_distance = 50.0
+sight_height = 0.043
+hip_spread = 0.016
+aimed_spread = 0.0013
+hip_kick = 0.042
+aimed_kick = 0.021
